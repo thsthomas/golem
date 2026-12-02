@@ -918,6 +918,8 @@ class SpacerContext {
                        LemmaOriginMask origin = LemmaOrigin::None) {
         over.insert(vid, bound, summary);
         LemmaOriginMask const clash = over.recordOrigin(vid, summary, origin);
+        TRACE(1, "[F] pred " << vid.x << " level " << bound << " lemma " << summary.x
+              << " tag " << lemmaOriginToString(over.getProvenance(vid, summary).first));
         if (clash != LemmaOrigin::None) {
             TRACE(1, "[!] Lemma " << summary.x << " for " << vid.x << " rediscovered as "
                   << lemmaOriginToString(origin) << ", keeping first origin "
@@ -1107,6 +1109,7 @@ VerificationResult SpacerContext::run() {
                     ValidityWitness::definitions_t solution{{graph.getEntry(), logic.getTerm_true()},
                                                             {graph.getExit(), logic.getTerm_false()}};
                     auto inductiveLevel = inductiveResult.inductiveLevel;
+                    TRACE(1, "[v] INVARIANT at level " << inductiveLevel);
                     for (auto vid : graph.getVertices()) {
                         if (vid == graph.getEntry() or vid == graph.getExit()) { continue; }
                         PTRef invariantSummary = logic.mkAnd(over.getComponents(vid, inductiveLevel));
@@ -1253,7 +1256,8 @@ SpacerContext::BoundedSafetyResult SpacerContext::boundSafety(std::size_t curren
               << " at level " << pob.bound
               << (pob.isMayPO ? " in family " + std::to_string(pob.family) + " with gas " +
                                     std::to_string(families[pob.family].gas)
-                              : std::string()));
+                              : std::string())
+              << " pred " << pob.vertex.x);
         TRACE(2, " proof obligation " << logic.printTerm(pob.constraint))
 
         if (pob.vertex == graph.getEntry() and not pob.isMayPO) {
@@ -1641,7 +1645,8 @@ SpacerContext::BoundedSafetyResult SpacerContext::boundSafety(std::size_t curren
                       << (npob.isMayPO ? "MAY" : "MUST") << " PO "
                       << npob.constraint.x << " at level " << npob.bound
                       << (npob.isMayPO ? " in family " + std::to_string(npob.family) : std::string())
-                      << (npob.conjecture ? " (conjecture)" : ""));
+                      << (npob.conjecture ? " (conjecture)" : "")
+                      << " pred " << npob.vertex.x);
                 TRACE(3, "Pushing new proof obligation " << logic.pp(npob.constraint) << " for " << npob.vertex.x
                       << " at level " << npob.bound);
                 pqueue.push(std::move(npob));
@@ -1649,7 +1654,7 @@ SpacerContext::BoundedSafetyResult SpacerContext::boundSafety(std::size_t curren
         }
         for (auto & npob : newMayPO) {
             TRACE(1, "[+] MAY PRED: Adding new MAY PO " << npob.constraint.x << " at level " << npob.bound
-                  << " in family " << npob.family);
+                  << " in family " << npob.family << " pred " << npob.vertex.x);
             pqueue.push(std::move(npob));
         }
     } // end of main cycle
